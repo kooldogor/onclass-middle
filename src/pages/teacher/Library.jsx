@@ -83,20 +83,30 @@ export default function Library() {
         return alert(e.message)
       }
       const { meta, slides } = parsed
+      if (isLocal) return navigate('/t/lessons/demo/edit')
       navigate(`/t/lessons/${await createLesson(user, meta, freshIds(slides))}/edit`)
     })
   const [aiOpen, setAiOpen] = useState(false)
-  const createFromAi = async ({ meta, slides }) => navigate(`/t/lessons/${await createLesson(user, meta, freshIds(slides))}/edit`)
-  const createNew = () => run('new', async () => navigate(`/t/lessons/${await createLesson(user, { title: '새 수업 자료' }, starterSlides())}/edit`))
+  const isLocal = Boolean(user?.isLocal)
+  const createFromAi = async ({ meta, slides }) => {
+    if (isLocal) return navigate('/t/lessons/demo/edit')
+    navigate(`/t/lessons/${await createLesson(user, meta, freshIds(slides))}/edit`)
+  }
+  const createNew = () => run('new', async () => {
+    if (isLocal) return navigate('/t/lessons/demo/edit')
+    navigate(`/t/lessons/${await createLesson(user, { title: '새 수업 자료' }, starterSlides())}/edit`)
+  })
   // 표지 + 고른 수업 흐름으로 새 자료
   const createFromRecipe = (slides, recipe) =>
     run('new', async () => {
       setRecipeOpen(false)
+      if (isLocal) return navigate('/t/lessons/demo/edit')
       const cover = LAYOUTS.find((l) => l.id === 'cover').make()
       navigate(`/t/lessons/${await createLesson(user, { title: recipe.label }, [cover, ...slides])}/edit`)
     })
   const copyFrom = (source) =>
     run(source.id, async () => {
+      if (isLocal) return navigate('/t/lessons/demo/edit')
       const full = source.builtin ? source : await loadLessonOnce(source.id)
       navigate(`/t/lessons/${await copyLesson(user, full)}/edit`)
     })

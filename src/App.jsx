@@ -65,6 +65,7 @@ export default function App() {
       <Route element={<RequireLogin level="admin"><TeacherShell /></RequireLogin>}>
         <Route path="/admin" element={<AdminHome />} />
       </Route>
+      <Route path="/t/lessons/demo/edit" element={<RequireLogin level="teacher"><Editor demo /></RequireLogin>} />
       <Route path="/t/lessons/:lessonId/edit" element={<RequireLogin level="teacher"><Editor /></RequireLogin>} />
       <Route path="/t/:sessionId/presenter" element={<RequireLogin level="teacher"><Presenter /></RequireLogin>} />
       <Route path="/t/:sessionId/screen" element={<RequireLogin level="teacher"><Screen /></RequireLogin>} />

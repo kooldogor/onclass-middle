@@ -153,8 +153,9 @@ export function TeacherHomeView({ user, sessions, classes, lessons, onCreate, on
       {/* 빠르게 시작 */}
       <section>
         <SectionTitle title="빠르게 시작" />
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <QuickTile color="bg-emerald-50 ring-emerald-100" icon="🖊️" title="전자칠판 바로 필기" desc="손가락·전자펜으로 슬라이드 위 판서 및 새 판 추가" to="/board" />
+          <QuickTile color="bg-amber-50 ring-amber-100" icon="🧩" title="수업 자료 만들기" desc="수업 흐름·빈 슬라이드·AI 개요로 자료 제작" to="/t/lessons?recipe=1" />
           <QuickTile color="bg-violet-50 ring-violet-100" icon="📝" title="과제 · 수행평가 관리" desc="제출 현황 확인 및 점수·피드백 채점" to="/t/assignments" />
           <QuickTile color="bg-sky-50 ring-sky-100" icon="🚀" title="새 수업 열기" desc="학급·자료·모둠을 고르고 바로 시작" onClick={() => setSheet({})} />
         </div>
