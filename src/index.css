@@ -1,0 +1,57 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  @apply bg-canvas font-sans text-slate-900 antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+textarea,
+input,
+select {
+  font-size: 16px; /* 안드로이드 크롬 자동 확대 방지 */
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+}
+
+/* 편집기 글상자 안의 꾸밈 글(목록·문단) */
+.rich p,
+.rich div {
+  margin: 0;
+}
+.rich ul {
+  list-style: disc;
+  padding-left: 1.2em;
+}
+.rich ol {
+  list-style: decimal;
+  padding-left: 1.4em;
+}
+.rich li {
+  margin: 0.15em 0;
+}
+
+/* 수식 (lib/math.js · KaTeX) */
+.cl-math--inline { display: inline-block; margin: 0 0.1em; vertical-align: middle; }
+.cl-math--block { display: block; width: fit-content; max-width: 100%; margin: 0.3em auto; text-align: center; }
+#rich-editing .cl-math { cursor: pointer; border-radius: 0.3em; }
+#rich-editing .cl-math:hover { background: #e0f2fe; outline: 2px solid #7dd3fc; }
+/* MathLive 메뉴가 화면을 넘칠 때 스크롤 (essay-platform과 같음) */
+.ui-menu-container,
+math-field::part(ui-menu-container) {
+  overflow-y: auto !important;
+  max-height: calc(100dvh - 16px);
+  overscroll-behavior: contain;
+}

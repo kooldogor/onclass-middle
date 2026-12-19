@@ -1,0 +1,39 @@
+node_modules
+dist
+.firebase
+*.log
+
+# 빌드 때 scripts/export-csv.mjs가 생성
+public/data/gaon2025.csv
+
+# ── 비밀 정보: 절대 커밋하지 않는다 ──
+# 환경 변수 (예시 파일만 커밋)
+.env
+.env.*
+!.env.example
+# Firebase Admin SDK / Google Cloud 서비스 계정 키
+*service-account*.json
+*serviceAccount*.json
+*-firebase-adminsdk-*.json
+credentials*.json
+# Cloud Functions 비밀 값·로컬 설정
+functions/.env*
+functions/.secret.local
+functions/.runtimeconfig.json
+.secret.local
+# 인증서·키 파일
+*.pem
+*.key
+*.p12
+*.pfx
+# 에뮬레이터 내보내기 데이터 (실제 사용자 데이터가 섞일 수 있음)
+emulator-data/
+firebase-export-*/
+
+# 학생 응답 내보내기 파일 (학생 개인정보)
+*.xlsx
+*_응답.csv
+
+# 로컬 AI 에이전트 스킬 캐시
+.agents/
+skills-lock.json

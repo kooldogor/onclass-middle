@@ -1,0 +1,30 @@
+rules_version = '2';
+// 수업 자료 그림: 로그인 사용자는 읽기, 그 수업 자료의 소유 교사만 올리기 (그림만, 5MB 이하)
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /lessons/{lessonId}/{file} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && firestore.get(/databases/(default)/documents/lessons/$(lessonId)).data.ownerUid == request.auth.uid
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if request.auth != null
+        && firestore.get(/databases/(default)/documents/lessons/$(lessonId)).data.ownerUid == request.auth.uid;
+    }
+    // 학생 답 사진(서술형 '사진·링크 첨부'): 그 수업에 참여한 학생 본인만, 열린 수업에서, 사진 5MB 이하
+    // 지우기는 본인 또는 그 수업 교사. 읽기는 로그인 사용자 (다운로드 주소는 원래 규칙을 거치지 않음)
+    match /sessions/{sessionId}/answers/{uid}/{file} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && firestore.exists(/databases/(default)/documents/sessions/$(sessionId)/members/$(uid))
+        && firestore.get(/databases/(default)/documents/sessions/$(sessionId)).data.active == true
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if request.auth != null && (request.auth.uid == uid
+        || firestore.get(/databases/(default)/documents/sessions/$(sessionId)).data.teacherUid == request.auth.uid);
+    }
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

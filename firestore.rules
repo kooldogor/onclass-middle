@@ -1,0 +1,514 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users/{uid}
+//   - role: string (required, enum: 'student' | 'teacher_pending' | 'teacher' | 'super_admin')
+//   - email: string | null (optional, <= 254 chars)
+//   - name: string (optional, <= 100 chars)
+//   - school: string (optional, <= 100 chars)
+//   - studentNo: string (optional, <= 30 chars)
+//   - uid: string (optional, <= 128 chars, immutable once set)
+//   - createdAt: timestamp (optional, immutable once set)
+//   - updatedAt: timestamp (optional)
+//   - roleRequestedAt: timestamp (optional)
+//   - roleApprovedAt: timestamp (optional, admin-only write)
+//
+// Collection: users/{uid}/assets/{aid}
+//   - src: string (required, http/https URL, <= 2048 chars)
+//   - w: number (required, > 0 && <= 20000)
+//   - h: number (required, > 0 && <= 20000)
+//   - gif: bool (optional)
+//   - name: string (optional, <= 256 chars)
+//   - createdAt: timestamp (optional, immutable once set)
+//
+// Collection: lessons/{lid}
+//   - ownerUid: string (required, == request.auth.uid on create, immutable)
+//   - ownerName: string | null (optional, <= 254 chars)
+//   - title: string (optional, <= 200 chars)
+//   - subject: string (optional, <= 100 chars)
+//   - grade: string (optional, <= 50 chars)
+//   - unit: string (optional, <= 200 chars)
+//   - theme: string (optional, <= 50 chars)
+//   - shared: bool (optional)
+//   - sourceLessonId: string | null (optional, <= 128 chars)
+//   - slideOrder: list (optional, <= 500 items)
+//   - createdAt: timestamp (optional, immutable once set)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: lessons/{lid}/slides/{slideId}
+//   - Slide canvas/activity payload (elements <= 200, bounded title/notes/background)
+//
+// Collection: classes/{cid}
+//   - ownerUid: string (required, == request.auth.uid on create, immutable)
+//   - label: string (required, 1..100 chars)
+//   - year: int (optional, 2000..2100)
+//   - createdAt: timestamp (optional, immutable once set)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: sessions/{sid}
+//   - teacherUid: string (required, == request.auth.uid on create, immutable for non-admin)
+//   - teacherEmail, code, classId, classLabel, lessonId, lessonIds, lessonTitle,
+//     lessonTitles, groupCount, groupLocked, currentSlide, currentSlideId, currentPart,
+//     maxSlide, spotlight, spotlightLog, reps, roleOverrides, versionOverrides, parts,
+//     blackout, browse, active, quiz, quizRuns, hiddenResults, hiddenWords, createdAt
+//
+// Collection: sessions/{sid}/members/{uid}  (also queried via collectionGroup('members'))
+//   - uid: string (optional for legacy docs, must equal {uid} when present)
+//   - name: string (optional, <= 100 chars)
+//   - studentNo: string (optional, <= 30 chars)
+//   - group: int (optional, 0..50)
+//   - groups: map (optional, <= 50 entries)
+//   - email: string | null (optional, <= 254 chars)
+//   - joinedAt: timestamp (optional)
+//
+// Collection: sessions/{sid}/responses/{uid}
+//   - answers: map (optional)
+//   - prefs: map (optional)
+//   - view: map | null (optional)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: sessions/{sid}/live/{slideId}   - Teacher instant slides
+// Collection: sessions/{sid}/ink/{slideId}    - Teacher board strokes ({ strokes: list <= 2000 })
+// Collection: sessions/{sid}/sim/{simId}      - Simulation sync ({ state, cmd, by, at })
+// Collection: sessions/{sid}/notes/{docId}    - Student notes, docId = "{uid}__{slideId}"
+// Collection: sessions/{sid}/groupAnswers/{docId} - Group collaborative answers
+// Collection: sessions/{sid}/groupBoards/{docId}  - Group collaborative slide boards
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isValidUrl(url) {
+      return url is string && (url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    function uidUnchanged(expectedUid) {
+      return !('uid' in request.resource.data)
+        || (request.resource.data.uid is string && request.resource.data.uid == expectedUid);
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data)
+        || !('uid' in resource.data)
+        || request.resource.data.uid == resource.data.uid;
+    }
+
+    function createdAtUnchanged() {
+      return !('createdAt' in resource.data)
+        || request.resource.data.createdAt == resource.data.createdAt;
+    }
+
+    // 전체 시스템 관리자는 이메일로 고정한다 — users 문서를 누가 바꾸더라도 항상 관리자
+    // Email/Password 인증에서 미인증 가입자가 관리자 이메일을 사칭하지 못하도록 email_verified를 필수로 확인한다.
+    function isAdmin() {
+      return signedIn()
+        && ('email' in request.auth.token)
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'kooldogor@gmail.com'
+        && request.auth.token.get('email_verified', false) == true;
+    }
+
+    function myRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isTeacher() {
+      return isAdmin()
+        || (signedIn()
+          && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && myRole() == 'teacher');
+    }
+
+    function ownsSession(sid) {
+      return isTeacher()
+        && exists(/databases/$(database)/documents/sessions/$(sid))
+        && get(/databases/$(database)/documents/sessions/$(sid)).data.teacherUid == request.auth.uid;
+    }
+
+    function isSessionActive(sid) {
+      return exists(/databases/$(database)/documents/sessions/$(sid))
+        && get(/databases/$(database)/documents/sessions/$(sid)).data.get('active', true) != false;
+    }
+
+    function isSessionMember(sid) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/sessions/$(sid)/members/$(request.auth.uid));
+    }
+
+    // ===============================================================
+    // Domain Validators (used on both create and update)
+    // ===============================================================
+
+    function isValidUser(data) {
+      return data.keys().hasOnly([
+          'role', 'email', 'name', 'school', 'studentNo', 'uid',
+          'createdAt', 'updatedAt', 'roleRequestedAt', 'roleApprovedAt'
+        ])
+        && data.role is string
+        && data.role in ['student', 'teacher_pending', 'teacher', 'super_admin']
+        && (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 254))
+        && (!('name' in data) || (data.name is string && data.name.size() <= 100))
+        && (!('school' in data) || (data.school is string && data.school.size() <= 100))
+        && (!('studentNo' in data) || (data.studentNo is string && data.studentNo.size() <= 30))
+        && (!('uid' in data) || (data.uid is string && data.uid.size() <= 128))
+        && (!('createdAt' in data) || data.createdAt is timestamp)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp)
+        && (!('roleRequestedAt' in data) || data.roleRequestedAt is timestamp)
+        && (!('roleApprovedAt' in data) || data.roleApprovedAt is timestamp);
+    }
+
+    function isValidAsset(data) {
+      return data.keys().hasOnly(['src', 'w', 'h', 'gif', 'name', 'createdAt'])
+        && data.src is string && data.src.size() > 0 && data.src.size() <= 2048
+        && isValidUrl(data.src)
+        && data.w is number && data.w > 0 && data.w <= 20000
+        && data.h is number && data.h > 0 && data.h <= 20000
+        && (!('gif' in data) || data.gif is bool)
+        && (!('name' in data) || (data.name is string && data.name.size() <= 256))
+        && (!('createdAt' in data) || data.createdAt is timestamp);
+    }
+
+    function isValidLesson(data) {
+      return data.keys().hasOnly([
+          'ownerUid', 'ownerName', 'title', 'subject', 'grade', 'unit',
+          'theme', 'shared', 'sourceLessonId', 'slideOrder', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid.size() > 0 && data.ownerUid.size() <= 128
+        && (!('ownerName' in data) || data.ownerName == null || (data.ownerName is string && data.ownerName.size() <= 254))
+        && (!('title' in data) || (data.title is string && data.title.size() <= 200))
+        && (!('subject' in data) || (data.subject is string && data.subject.size() <= 100))
+        && (!('grade' in data) || (data.grade is string && data.grade.size() <= 50))
+        && (!('unit' in data) || (data.unit is string && data.unit.size() <= 200))
+        && (!('theme' in data) || (data.theme is string && data.theme.size() <= 50))
+        && (!('shared' in data) || data.shared is bool)
+        && (!('sourceLessonId' in data) || data.sourceLessonId == null || (data.sourceLessonId is string && data.sourceLessonId.size() <= 128))
+        && (!('slideOrder' in data) || (data.slideOrder is list && data.slideOrder.size() <= 500))
+        && (!('createdAt' in data) || data.createdAt is timestamp)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidSlide(data) {
+      return (!('title' in data) || data.title == null || (data.title is string && data.title.size() <= 500))
+        && (!('background' in data) || data.background == null || (data.background is string && data.background.size() <= 100))
+        && (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 10000))
+        && (!('elements' in data) || (data.elements is list && data.elements.size() <= 200))
+        && (!('groupOf' in data) || data.groupOf == null || (data.groupOf is string && data.groupOf.size() <= 128));
+    }
+
+    function isValidClass(data) {
+      return data.keys().hasOnly(['ownerUid', 'label', 'year', 'createdAt', 'updatedAt'])
+        && data.ownerUid is string && data.ownerUid.size() > 0 && data.ownerUid.size() <= 128
+        && data.label is string && data.label.size() > 0 && data.label.size() <= 100
+        && (!('year' in data) || (data.year is int && data.year >= 2000 && data.year <= 2100))
+        && (!('createdAt' in data) || data.createdAt is timestamp)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidSession(data) {
+      return data.teacherUid is string && data.teacherUid.size() > 0 && data.teacherUid.size() <= 128
+        && (!('teacherEmail' in data) || data.teacherEmail == null || (data.teacherEmail is string && data.teacherEmail.size() <= 254))
+        && (!('code' in data) || (data.code is string && data.code.size() <= 20))
+        && (!('classId' in data) || data.classId == null || (data.classId is string && data.classId.size() <= 128))
+        && (!('classLabel' in data) || (data.classLabel is string && data.classLabel.size() <= 100))
+        && (!('lessonId' in data) || data.lessonId == null || (data.lessonId is string && data.lessonId.size() <= 128))
+        && (!('lessonIds' in data) || (data.lessonIds is list && data.lessonIds.size() <= 50))
+        && (!('lessonTitle' in data) || (data.lessonTitle is string && data.lessonTitle.size() <= 200))
+        && (!('lessonTitles' in data) || (data.lessonTitles is list && data.lessonTitles.size() <= 50))
+        && (!('groupCount' in data) || (data.groupCount is int && data.groupCount >= 0 && data.groupCount <= 50))
+        && (!('groupLocked' in data) || data.groupLocked is bool)
+        && (!('currentSlide' in data) || (data.currentSlide is int && data.currentSlide >= 0 && data.currentSlide <= 2000))
+        && (!('currentSlideId' in data) || data.currentSlideId == null || (data.currentSlideId is string && data.currentSlideId.size() <= 128))
+        && (!('currentPart' in data) || (data.currentPart is int && data.currentPart >= 0 && data.currentPart <= 50))
+        && (!('maxSlide' in data) || (data.maxSlide is int && data.maxSlide >= 0 && data.maxSlide <= 2000))
+        && (!('spotlight' in data) || data.spotlight == null || data.spotlight is map)
+        && (!('spotlightLog' in data) || (data.spotlightLog is list && data.spotlightLog.size() <= 2000))
+        && (!('blackout' in data) || data.blackout is bool)
+        && (!('browse' in data) || data.browse is bool)
+        && (!('active' in data) || data.active is bool)
+        && (!('createdAt' in data) || data.createdAt is timestamp);
+    }
+
+    function isValidMember(data, uid) {
+      return data.keys().hasOnly(['uid', 'name', 'studentNo', 'group', 'groups', 'email', 'joinedAt'])
+        && (!('uid' in data) || (data.uid is string && data.uid == uid))
+        && (!('name' in data) || (data.name is string && data.name.size() <= 100))
+        && (!('studentNo' in data) || (data.studentNo is string && data.studentNo.size() <= 30))
+        && (!('group' in data) || (data.group is int && data.group >= 0 && data.group <= 50))
+        && (!('groups' in data) || (data.groups is map && data.groups.size() <= 50))
+        && (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 254))
+        && (!('joinedAt' in data) || data.joinedAt is timestamp);
+    }
+
+    function memberEmailMatchesAuth(data) {
+      return !('email' in data)
+        || data.email == null
+        || (('email' in request.auth.token)
+            && request.auth.token.email is string
+            && data.email is string
+            && data.email.lower() == request.auth.token.email.lower());
+    }
+
+    function isValidResponse(data) {
+      return data.keys().hasOnly(['answers', 'prefs', 'view', 'updatedAt'])
+        && (!('answers' in data) || data.answers is map)
+        && (!('prefs' in data) || data.prefs is map)
+        && (!('view' in data) || data.view == null || data.view is map)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidInk(data) {
+      return data.keys().hasOnly(['strokes'])
+        && (!('strokes' in data) || (data.strokes is list && data.strokes.size() <= 2000));
+    }
+
+    function isValidSim(data) {
+      return data.keys().hasOnly(['state', 'cmd', 'by', 'at'])
+        && (!('state' in data) || data.state is map)
+        && (!('cmd' in data) || data.cmd == null || data.cmd is map)
+        && (!('by' in data) || (data.by is string && data.by.size() <= 100))
+        && (!('at' in data) || data.at is timestamp);
+    }
+
+    function isValidNote(data) {
+      return data.keys().hasOnly(['uid', 'slideId', 'items', 'bg', 'updatedAt'])
+        && data.uid is string && data.uid == request.auth.uid
+        && data.slideId is string && data.slideId.size() > 0 && data.slideId.size() <= 128
+        && (!('items' in data) || (data.items is map && data.items.size() <= 500))
+        && (!('bg' in data) || data.bg == null || data.bg is map)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidGroupAnswer(data) {
+      return data.keys().hasOnly(['activityId', 'groupPart', 'group', 'parts', 'contrib', 'value', 'updatedAt'])
+        && (!('activityId' in data) || (data.activityId is string && data.activityId.size() <= 128))
+        && (!('groupPart' in data) || (data.groupPart is int && data.groupPart >= 0 && data.groupPart <= 50))
+        && (!('group' in data) || (data.group is int && data.group >= 0 && data.group <= 50))
+        && (!('parts' in data) || (data.parts is map && data.parts.size() <= 50))
+        && (!('contrib' in data) || (data.contrib is map && data.contrib.size() <= 50))
+        && (!('value' in data) || data.value == null || data.value is map)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidGroupBoard(data) {
+      return data.keys().hasOnly(['slideId', 'groupPart', 'group', 'elements', 'value', 'updatedAt'])
+        && (!('slideId' in data) || (data.slideId is string && data.slideId.size() <= 128))
+        && (!('groupPart' in data) || (data.groupPart is int && data.groupPart >= 0 && data.groupPart <= 50))
+        && (!('group' in data) || (data.group is int && data.group >= 0 && data.group <= 50))
+        && (!('elements' in data) || (data.elements is map && data.elements.size() <= 200))
+        && (!('value' in data) || data.value == null || data.value is map)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 사용자 문서 (essay-platform과 같은 방식)
+    // role: 'student'(기본) → 'teacher_pending'(본인 요청) → 'teacher'(관리자 승인) | 'student'(거절·해제)
+    // 본인은 student → teacher_pending 전이만 할 수 있고, 그 밖의 role 변경은 관리자만 한다.
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isValidUser(request.resource.data) && (
+        isAdmin()
+        || (isOwner(uid)
+            && uidUnchanged(uid)
+            && !('roleApprovedAt' in request.resource.data)
+            && request.resource.data.role == 'student')
+      );
+      allow update: if isValidUser(request.resource.data) && (
+        isAdmin()
+        || (isOwner(uid)
+            && uidNotModified()
+            && createdAtUnchanged()
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['roleApprovedAt'])
+            && (request.resource.data.role == resource.data.role
+                || (resource.data.role == 'student' && request.resource.data.role == 'teacher_pending')))
+      );
+      allow delete: if isAdmin();
+    }
+
+    // 내가 올린 그림 목록 (편집기 '내 그림'에서 다시 쓰기)
+    match /users/{uid}/assets/{aid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && isValidAsset(request.resource.data);
+      allow update: if isOwner(uid) && isValidAsset(request.resource.data) && createdAtUnchanged();
+      allow delete: if isOwner(uid);
+    }
+
+    // 수업 자료: 학생도 참여한 수업의 슬라이드를 읽어야 하므로 로그인 사용자는 읽기 가능
+    // (수업 자료에는 개인정보가 없다 — 학생 답은 sessions 아래에서 따로 보호)
+    match /lessons/{lid} {
+      allow read: if signedIn();
+      allow create: if isTeacher()
+        && request.resource.data.ownerUid == request.auth.uid
+        && isValidLesson(request.resource.data);
+      allow update: if isTeacher()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && createdAtUnchanged()
+        && isValidLesson(request.resource.data);
+      allow delete: if isAdmin() || (isTeacher() && resource.data.ownerUid == request.auth.uid);
+
+      match /slides/{slideId} {
+        allow read: if signedIn();
+        // getAfter: 수업 문서와 슬라이드를 한 번에(배치) 만들 때도 소유자를 확인할 수 있게
+        allow create, update: if isTeacher()
+          && isValidSlide(request.resource.data)
+          && getAfter(/databases/$(database)/documents/lessons/$(lid)).data.ownerUid == request.auth.uid;
+        allow delete: if isAdmin()
+          || (isTeacher()
+              && getAfter(/databases/$(database)/documents/lessons/$(lid)).data.ownerUid == request.auth.uid);
+      }
+    }
+
+    // 반(학급): 만든 교사만
+    match /classes/{cid} {
+      allow read: if isAdmin() || (isTeacher() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isTeacher()
+        && request.resource.data.ownerUid == request.auth.uid
+        && isValidClass(request.resource.data);
+      allow update: if isValidClass(request.resource.data) && (
+        isAdmin()
+        || (isTeacher()
+            && resource.data.ownerUid == request.auth.uid
+            && request.resource.data.ownerUid == resource.data.ownerUid
+            && createdAtUnchanged())
+      );
+      allow delete: if isAdmin() || (isTeacher() && resource.data.ownerUid == request.auth.uid);
+    }
+
+    // 학생의 '내 수업' 목록: 내 uid(이메일/비밀번호 포함) 또는 인증된 이메일로 참여한 members 문서만 모아 읽는다 (collectionGroup)
+    match /{path=**}/members/{uid} {
+      allow read: if (signedIn() && resource.data.uid == request.auth.uid)
+        || (signedIn()
+            && request.auth.token.get('email_verified', false) == true
+            && ('email' in request.auth.token)
+            && resource.data.email == request.auth.token.email);
+    }
+
+    match /sessions/{sid} {
+      allow read: if signedIn();
+      allow create: if isTeacher()
+        && request.resource.data.teacherUid == request.auth.uid
+        && isValidSession(request.resource.data);
+      allow update: if isValidSession(request.resource.data) && (
+        isAdmin()
+        || (isTeacher()
+            && resource.data.teacherUid == request.auth.uid
+            && request.resource.data.teacherUid == resource.data.teacherUid
+            && createdAtUnchanged())
+      );
+      allow delete: if isAdmin() || (isTeacher() && resource.data.teacherUid == request.auth.uid);
+
+      // 학생은 자기 문서만, 교사는 자기 세션의 전체 문서를 본다
+      match /members/{uid} {
+        allow read: if isOwner(uid) || ownsSession(sid) || isAdmin();
+        allow create: if exists(/databases/$(database)/documents/sessions/$(sid))
+          && isValidMember(request.resource.data, uid)
+          && (ownsSession(sid) || isAdmin()
+              || (isOwner(uid) && memberEmailMatchesAuth(request.resource.data)));
+        allow update: if exists(/databases/$(database)/documents/sessions/$(sid))
+          && isValidMember(request.resource.data, uid)
+          && uidNotModified()
+          && (ownsSession(sid) || isAdmin()
+              || (isOwner(uid) && memberEmailMatchesAuth(request.resource.data)));
+        allow delete: if ownsSession(sid) || isAdmin();
+      }
+
+      match /responses/{uid} {
+        allow read: if isOwner(uid) || ownsSession(sid) || isAdmin();
+        // 끝난 수업(참여 닫기)에는 답을 더 쓰지 못한다 — 다시 보기만
+        allow create, update: if isOwner(uid)
+          && isSessionActive(sid)
+          && isValidResponse(request.resource.data);
+        allow delete: if false;
+      }
+
+      // 판서 모드: 즉석 슬라이드와 장별 필기 — 참여자는 보고, 그 수업의 교사만 쓴다
+      match /live/{slideId} {
+        allow read: if signedIn();
+        allow create, update: if (ownsSession(sid) || isAdmin())
+          && exists(/databases/$(database)/documents/sessions/$(sid))
+          && isValidSlide(request.resource.data);
+        allow delete: if ownsSession(sid) || isAdmin();
+      }
+
+      match /ink/{slideId} {
+        allow read: if signedIn();
+        allow create, update: if (ownsSession(sid) || isAdmin())
+          && exists(/databases/$(database)/documents/sessions/$(sid))
+          && isValidInk(request.resource.data);
+        allow delete: if ownsSession(sid) || isAdmin();
+      }
+
+      // 칠판 시뮬레이션 설정 (전자칠판 ↔ 교사 태블릿 동기화, 학생 화면도 같은 설정으로 따라 그림) — 쓰기는 교사만
+      match /sim/{simId} {
+        allow read: if signedIn();
+        allow create, update: if (ownsSession(sid) || isAdmin())
+          && exists(/databases/$(database)/documents/sessions/$(sid))
+          && isValidSim(request.resource.data);
+        allow delete: if ownsSession(sid) || isAdmin();
+      }
+
+      // 학생 필기: 문서 = {uid}__{slideId}. 본인과 그 수업 교사·관리자가 보고, 참여한 학생 본인만 열린 수업에서 쓴다
+      match /notes/{docId} {
+        allow read: if ownsSession(sid) || isAdmin()
+          || (signedIn() && resource.data.uid == request.auth.uid)
+          || (signedIn() && docId.matches('^' + request.auth.uid + '__.+$'));
+        allow create: if signedIn()
+          && isValidNote(request.resource.data)
+          && docId.matches('^' + request.auth.uid + '__.+$')
+          && isSessionMember(sid)
+          && isSessionActive(sid);
+        allow update: if signedIn()
+          && isValidNote(request.resource.data)
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.slideId == resource.data.slideId
+          && docId.matches('^' + request.auth.uid + '__.+$')
+          && isSessionMember(sid)
+          && isSessionActive(sid);
+        allow delete: if ownsSession(sid) || isAdmin()
+          || (signedIn() && resource.data.uid == request.auth.uid);
+      }
+
+      // 모둠 응답(공동 서술형·모둠 슬라이드): 참여자는 보고, 그 수업에 참여한 학생이 열린 수업에서 쓴다 (교사도)
+      // 어느 모둠 문서인지는 화면이 정한다 — 규칙은 참여 여부만 본다 (모둠 확인은 members 읽기가 한 번 더 필요해 생략)
+      match /groupAnswers/{docId} {
+        allow read: if signedIn();
+        allow create, update: if isValidGroupAnswer(request.resource.data)
+          && exists(/databases/$(database)/documents/sessions/$(sid))
+          && (ownsSession(sid) || isAdmin() || (isSessionMember(sid) && isSessionActive(sid)));
+        allow delete: if ownsSession(sid) || isAdmin();
+      }
+
+      match /groupBoards/{docId} {
+        allow read: if signedIn();
+        allow create, update: if isValidGroupBoard(request.resource.data)
+          && exists(/databases/$(database)/documents/sessions/$(sid))
+          && (ownsSession(sid) || isAdmin() || (isSessionMember(sid) && isSessionActive(sid)));
+        allow delete: if ownsSession(sid) || isAdmin();
+      }
+    }
+
+    // Default deny for all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
