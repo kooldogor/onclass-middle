@@ -17,7 +17,6 @@ export const SUPER_ADMIN_EMAIL = 'kooldogor@gmail.com'
 
 // 학교 Google 로그인 안내 도메인
 export const SCHOOL_EMAIL_DOMAIN = 'school.go.kr'
-export const SKKU_EMAIL_DOMAIN = SCHOOL_EMAIL_DOMAIN
 
 const app = initializeApp(firebaseConfig)
 export const auth = getAuth(app)

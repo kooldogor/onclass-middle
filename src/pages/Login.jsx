@@ -385,7 +385,7 @@ export default function Login({ redirect }) {
       </main>
 
       <footer className="relative flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-6 pb-6 text-sm text-slate-500">
-        <span>OnClass · 온클</span>
+        <span>온클 중학 · OnClass Middle</span>
         <Link to="/preview" className="inline-flex min-h-[48px] items-center rounded-lg px-2 font-medium text-brand-dark underline-offset-4 hover:text-brand hover:underline">
           👀 로그인 없이 미리보기
         </Link>

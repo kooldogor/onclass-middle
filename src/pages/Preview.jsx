@@ -22,19 +22,19 @@ export default function Preview() {
   const slide = SLIDES[Math.min(index, SLIDES.length - 1)]
   if (!slide) return <p className="p-8">슬라이드가 없어요.</p>
 
-  // 집계 화면 확인용 가상 학생들 (의사결정 과제에 미리 답해 둠)
-  const SAMPLE = ['schema', 'schema', 'bibframe', 'dc', 'schema', 'owl', 'bibframe', 'dc']
+  // 집계 화면 확인용 가상 학생들
+  const SAMPLE = ['o1', 'o1', 'o2', 'o3', 'o1', 'o2', 'o4', 'o3']
   const members = [
-    { uid: 'me', name: '미리보기 학생', studentNo: '2026310001', group: 1 },
-    ...SAMPLE.map((_, i) => ({ uid: `s${i}`, name: `학생${i + 2}`, studentNo: String(2026310002 + i), group: (i % 4) + 1 })),
+    { uid: 'me', name: '미리보기 학생', studentNo: '20301', group: 1 },
+    ...SAMPLE.map((_, i) => ({ uid: `s${i}`, name: `학생${i + 2}`, studentNo: String(20302 + i), group: (i % 4) + 1 })),
   ]
   const responses = { me: { answers } }
   SAMPLE.forEach((choice, i) => {
     responses[`s${i}`] = {
       answers: {
-        sw_decide: {
-          choice,
-          reason: i === 0 ? 'JSON-LD로 웹 검색엔진과 외부 학술 데이터를 바로 연계할 수 있습니다.' : i === 1 ? '서지 계층 관계를 정밀하게 표현하려면 BIBFRAME이 적합합니다.' : '',
+        mc_poll: { selected: [choice] },
+        mc_group: {
+          text: i === 0 ? '개인 텀블러를 매일 챙겨 일회용 컵 사용을 줄일 수 있습니다.' : i === 1 ? '쉬는 시간에 빈 교실 불을 끄면 전기 절약에 도움이 됩니다.' : '',
         },
       },
     }

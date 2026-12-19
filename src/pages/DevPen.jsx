@@ -8,21 +8,21 @@ import { PenBoard } from './teacher/Pen.jsx'
 
 const LESSON = BUILTIN_LESSONS[DEFAULT_LESSON_ID]
 const NAMES = ['김하늘', '이도윤', '박서연', '최지호', '정유나', '한시우']
-const MEMBERS = NAMES.map((name, i) => ({ uid: `u${i}`, name, studentNo: `20263100${i + 1}`, group: (i % 3) + 1 }))
+const MEMBERS = NAMES.map((name, i) => ({ uid: `u${i}`, name, studentNo: `2030${i + 1}`, group: (i % 3) + 1 }))
 const later = (fn) => new Promise((r) => setTimeout(() => r(fn()), 150)) // 저장 지연 흉내
 
 function fakeAnswer(a, i) {
   if (!a) return null
   if (a.type === 'poll' || a.type === 'choice') return { selected: [a.options[i % a.options.length].id] }
   if (a.type === 'scale') return { value: (i % 5) + 1 }
-  if (a.type === 'wordcloud') return { words: [['메타데이터', '온톨로지', 'RDF'][i % 3]] }
-  return { text: `${NAMES[i]}의 답: 판서를 보니 ${['더블린 코어', '시맨틱 웹', '지식 그래프'][i % 3]}와 연결되네요` }
+  if (a.type === 'wordcloud') return { words: [['기후변화', '탄소중립', '텀블러'][i % 3]] }
+  return { text: `${NAMES[i]}의 답: ${['텀블러 사용', '빈 교실 소등', '잔반 줄이기'][i % 3]}부터 실천해 보면 좋겠어요` }
 }
 
 export default function DevPen() {
   const params = new URLSearchParams(window.location.search)
   const mode = params.get('mode') === 'projector' ? 'projector' : params.get('mode') === 'tablet' ? 'tablet' : 'board'
-  const [session, setSession] = useState({ id: 'dev', code: 'DEV00', classLabel: '문헌정보학 01분반', groupCount: 3, currentSlide: 0, currentSlideId: null, spotlight: null, hiddenResults: {} })
+  const [session, setSession] = useState({ id: 'dev', code: 'MID01', classLabel: '2학년 3반 (과학·사회 융합)', groupCount: 3, currentSlide: 0, currentSlideId: null, spotlight: null, hiddenResults: {} })
   const [live, setLive] = useState([])
   const [ink, setInkMap] = useState({})
   const [responses, setResponses] = useState({})

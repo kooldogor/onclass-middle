@@ -10,7 +10,7 @@ const ACTIVITIES = SEMANTIC_WEB_LESSON.slides.map((s) => s.activity).filter(Bool
 function fake(act, i) {
   if (act.type === 'quiz') return { choice: act.options[i % act.options.length].id }
   if (act.type === 'decision') return { choice: act.options[i % act.options.length].id }
-  if (act.type === 'wordcloud') return { words: ['RDF', '온톨로지', 'JSON-LD', 'Dublin Core'].slice(0, (i % 3) + 1) }
+  if (act.type === 'wordcloud') return { words: ['탄소중립', '텀블러', '절전', '재활용'].slice(0, (i % 3) + 1) }
   return null
 }
 

@@ -18,7 +18,7 @@ const O = (slides) => ({ format: 'classroom-live-outline', version: 1, title: 't
 describe('AI 개요 형식 → 슬라이드', () => {
   it('안내서 속 예시가 경고 없이 그대로 변환된다', () => {
     const { meta, slides, warnings } = outlineToSlides(EXAMPLE_OUTLINE)
-    expect(meta).toMatchObject({ title: '메타데이터와 RDF 트리플', subject: '문헌정보학' })
+    expect(meta).toMatchObject({ title: '기후 변화와 탄소 발자국 줄이기', subject: '과학' })
     expect(warnings).toEqual([])
     expect(slides).toHaveLength(EXAMPLE_OUTLINE.slides.length)
     expect(slides[0]).toMatchObject({ kind: 'cover', period: 1 })
@@ -28,11 +28,11 @@ describe('AI 개요 형식 → 슬라이드', () => {
     expect(acts.map((a) => a.type)).toEqual(['poll', 'quiz', 'decision', 'short'])
     expect(acts[1].answer).toEqual(['q2'])
     expect(acts[2].options.map((o) => o.id)).toEqual(['o1', 'o2', 'o3'])
-    expect(acts[2].options[0]).toMatchObject({ label: 'Dublin Core', desc: '빠른 적용과 높은 호환성' })
+    expect(acts[2].options[0]).toMatchObject({ label: '빈 교실 소등 지킴이', desc: '쉽고 즉시 전기 절약 가능' })
     expect(acts[3].scope).toBe('group')
-    const f = slides.find((s) => s.title === 'RDF 트리플 모델').elements.find((e) => e.content?.html)
+    const f = slides.find((s) => s.title === '간단한 감축량 계산').elements.find((e) => e.content?.html)
     expect(f.content.html).toContain('data-math=')
-    expect(f.content.text).toContain('\\in')
+    expect(f.content.text).toContain('\\times')
   })
 
   it('모든 레이아웃이 무대 안에 그려지고, 활동마다 앱 형식', () => {
@@ -149,7 +149,7 @@ describe('안내서', () => {
     const g = buildAiGuide()
     for (const l of LAYOUTS) expect(g).toContain(`| ${l} |`)
     expect(g).toContain('"format": "classroom-live-outline"')
-    expect(g).toContain('여기부터 교수자가 준 강의 내용')
+    expect(g).toContain('여기부터 선생님이 준 수업 내용')
     const schema = buildOutlineSchema()
     expect(schema.properties.slides.items.properties.layout.enum).toEqual(LAYOUTS)
   })
@@ -172,11 +172,11 @@ describe('AI가 그린 그림 (SVG)', async () => {
   it('figure는 그림 요소(data: 주소)로, 글머리표가 없으면 그림을 크게 · 있으면 그림 왼쪽·설명 오른쪽', () => {
     const { slides, warnings } = outlineToSlides(EXAMPLE_OUTLINE)
     expect(warnings).toEqual([])
-    const fig = slides.find((s) => s.title === 'RDF 트리플의 그래프 표현')
+    const fig = slides.find((s) => s.title === '탄소 발자국의 흐름')
     const img = fig.elements.find((e) => e.type === 'image')
     expect(img.content.svg).toBe(true)
     expect(isSvgSrc(img.content.src)).toBe(true)
-    expect(srcToSvg(img.content.src)).toContain('dc:creator')
+    expect(srcToSvg(img.content.src)).toContain('탄소 발자국 증가')
     expect(img.w).toBe(1440)
     inStage([fig])
     const side = outlineToSlides(O([{ layout: 'figure', title: 'f', svg: '<svg viewBox="0 0 920 570"></svg>', bullets: ['a', 'b'] }])).slides[0]
