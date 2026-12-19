@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { requestTeacherRole } from '../services/users.js'
 import { Button, Card } from '../components/common/ui.jsx'
@@ -8,7 +8,8 @@ const inputCls = 'min-h-[48px] w-full rounded-lg border border-slate-300 px-3 te
 
 // 교사 권한 요청 → 관리자 승인 대기 (essay-platform의 TeacherRequestCard / PendingApproval 방식)
 export default function TeacherRequest() {
-  const { user, role, userInfo, needsAdminVerification, resendVerification, refreshUser, logout } = useAuth()
+  const { user, role, userInfo, needsAdminVerification, signInLocalTeacher, resendVerification, refreshUser, logout } = useAuth()
+  const navigate = useNavigate()
   const [form, setForm] = useState({ name: user.displayName || '', school: '' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -16,13 +17,19 @@ export default function TeacherRequest() {
 
   const submit = async () => {
     if (!form.name.trim()) return setError('이름을 입력하세요.')
+    if (user?.isLocal) {
+      signInLocalTeacher(form.name.trim())
+      navigate('/t', { replace: true })
+      return
+    }
     setBusy(true)
     setError('')
     try {
-      await requestTeacherRole(user.uid, { name: form.name.trim(), school: form.school.trim() })
+      await requestTeacherRole(user.uid, { name: form.name.trim(), school: form.school.trim(), email: user.email || '' })
+      setNotice('교사 권한을 요청했어요! 관리자 승인 후 자동으로 전환됩니다.')
     } catch (e) {
       console.error(e)
-      setError('요청하지 못했어요. 다시 시도해 주세요.')
+      setError(`요청하지 못했어요.${e?.code ? ` (${e.code})` : ''} Firebase 로그인 상태를 확인해 주세요.`)
     } finally {
       setBusy(false)
     }
@@ -105,8 +112,14 @@ export default function TeacherRequest() {
               </label>
             </div>
             <Button size="lg" className="mt-5 w-full" disabled={busy} onClick={submit}>
-              {busy ? '요청 중…' : '교사 권한 요청하기'}
+              {busy ? '요청 중…' : user?.isLocal ? '👩‍🏫 교사 모드로 바로 전환하기 (체험)' : '교사 권한 요청하기'}
             </Button>
+            {user?.isLocal && (
+              <p className="mt-2 text-xs text-slate-500">
+                현재 로컬 체험 계정입니다. 실제 권한 승인을 요청하려면 Google 또는 이메일 계정으로 로그인해 주세요.
+              </p>
+            )}
+            {notice && <p className="mt-2 text-sm text-emerald-700">{notice}</p>}
             {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
           </>
         )}

@@ -38,14 +38,19 @@ export function watchUser(uid, cb) {
 }
 
 /** 본인 계정에 교사 권한을 요청한다 (student → teacher_pending) */
-export function requestTeacherRole(uid, { name, school }) {
-  return updateDoc(doc(db, 'users', uid), {
-    role: 'teacher_pending',
-    name,
-    school: school || '',
-    roleRequestedAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  })
+export function requestTeacherRole(uid, { name, school, email = '' }) {
+  return setDoc(
+    doc(db, 'users', uid),
+    {
+      role: 'teacher_pending',
+      name,
+      email,
+      school: school || '',
+      roleRequestedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true },
+  )
 }
 
 /** 대기 중인 교사 권한 요청 (관리자 전용) */
