@@ -6,6 +6,7 @@ import Login from './pages/Login.jsx'
 import TeacherRequest from './pages/TeacherRequest.jsx'
 import Join from './pages/student/Join.jsx'
 import Lesson from './pages/student/Lesson.jsx'
+const DemoLesson = lazy(() => import('./pages/student/DemoLesson.jsx'))
 const StudentAssignments = lazy(() => import('./pages/student/Assignments.jsx'))
 const TeacherHome = lazy(() => import('./pages/teacher/Home.jsx'))
 const TeacherAssignments = lazy(() => import('./pages/teacher/Assignments.jsx'))
@@ -54,6 +55,7 @@ export default function App() {
       <Route path="/" element={<Home />} />
       <Route path="/join" element={<RequireLogin><Join /></RequireLogin>} />
       <Route path="/assignments" element={<RequireLogin><StudentAssignments /></RequireLogin>} />
+      <Route path="/s/demo-mid01" element={<RequireLogin><DemoLesson /></RequireLogin>} />
       <Route path="/s/:sessionId" element={<RequireLogin><Lesson /></RequireLogin>} />
       <Route path="/teacher-request" element={<RequireLogin><TeacherRequest /></RequireLogin>} />
       {/* 교사 화면 공통 틀(왼쪽 메뉴) 안의 페이지 */}

@@ -189,7 +189,7 @@ export default function Login({ redirect }) {
                     }
                     setError('')
                     signInLocalStudent({ studentNo: quickStudentNo, name: quickName, code: quickCode })
-                    navigate(redirect || '/assignments', { replace: true })
+                    navigate(redirect || (quickCode.trim().toUpperCase() === LOCAL_DEMO_CODE ? '/s/demo-mid01' : '/join'), { replace: true })
                   }}
                 >
                   <div className="grid grid-cols-2 gap-2">

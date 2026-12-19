@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth.jsx'
 import { findSessionByCode, getMember, joinSession, listMyJoinedSessions } from '../../services/session.js'
 import { parseStudentEmail } from '../../lib/studentEmail.js'
+import { LOCAL_DEMO_CODE, LOCAL_DEMO_SESSION_ID } from '../../services/localDemo.js'
 import { groupLabel, memberGroup, partSession } from '../../lessons/lessonIndex.js'
 import GroupPicker from '../../components/common/GroupPicker.jsx'
 import { Button, Card } from '../../components/common/ui.jsx'
@@ -34,12 +35,17 @@ export default function Join() {
   const [busy, setBusy] = useState(false)
 
   const lookup = async (c = code) => {
-    if (!c.trim()) return
+    const trimmed = c.trim().toUpperCase()
+    if (!trimmed) return
+    if (trimmed === LOCAL_DEMO_CODE) {
+      navigate(`/s/${LOCAL_DEMO_SESSION_ID}`)
+      return
+    }
     setBusy(true)
     setError('')
     try {
       // 이어붙인 자료에서 모둠을 새로 편성했으면 지금 차시의 편성으로 고른다
-      const s = partSession(await findSessionByCode(c))
+      const s = partSession(await findSessionByCode(trimmed))
       if (!s) {
         setError('수업 코드를 찾을 수 없어요. 칠판의 코드를 다시 확인하세요.')
         return
@@ -100,8 +106,20 @@ export default function Join() {
         </p>
 
         <Link
+          to={`/s/${LOCAL_DEMO_SESSION_ID}`}
+          className="mt-4 flex min-h-[60px] items-center gap-3 rounded-2xl bg-emerald-50 px-4 py-3 text-emerald-900 ring-1 ring-emerald-200 transition hover:bg-emerald-100"
+        >
+          <span className="text-2xl">🌱</span>
+          <div className="min-w-0 flex-1">
+            <div className="font-bold">기후 변화와 탄소 발자국 줄이기</div>
+            <div className="text-xs text-emerald-700">2학년 3반 (융합) · 체험 코드 {LOCAL_DEMO_CODE}</div>
+          </div>
+          <span className="shrink-0 rounded-lg bg-brand px-3 py-1.5 text-sm font-bold text-white">입장 →</span>
+        </Link>
+
+        <Link
           to="/assignments"
-          className="mt-4 flex min-h-[56px] items-center gap-3 rounded-2xl bg-violet-50 px-4 py-3 text-violet-900 ring-1 ring-violet-200 transition hover:bg-violet-100"
+          className="mt-2.5 flex min-h-[56px] items-center gap-3 rounded-2xl bg-violet-50 px-4 py-3 text-violet-900 ring-1 ring-violet-200 transition hover:bg-violet-100"
         >
           <span className="text-2xl">📝</span>
           <div className="min-w-0 flex-1">
