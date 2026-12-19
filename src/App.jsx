@@ -9,6 +9,7 @@ import Lesson from './pages/student/Lesson.jsx'
 const StudentAssignments = lazy(() => import('./pages/student/Assignments.jsx'))
 const TeacherHome = lazy(() => import('./pages/teacher/Home.jsx'))
 const TeacherAssignments = lazy(() => import('./pages/teacher/Assignments.jsx'))
+const StudentRecords = lazy(() => import('./pages/teacher/StudentRecords.jsx'))
 const Smartboard = lazy(() => import('./pages/teacher/Smartboard.jsx'))
 const Presenter = lazy(() => import('./pages/teacher/Presenter.jsx'))
 const Screen = lazy(() => import('./pages/teacher/Screen.jsx'))
@@ -60,6 +61,7 @@ export default function App() {
         <Route path="/t" element={<TeacherHome />} />
         <Route path="/t/lessons" element={<Library />} />
         <Route path="/t/assignments" element={<TeacherAssignments />} />
+        <Route path="/t/records" element={<StudentRecords />} />
         <Route path="/t/classes/:classId/records" element={<Records />} />
       </Route>
       <Route element={<RequireLogin level="admin"><TeacherShell /></RequireLogin>}>

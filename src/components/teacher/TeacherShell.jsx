@@ -18,6 +18,7 @@ export default function TeacherShell({ children }) {
     { to: '/board', icon: '🖊️', label: '전자칠판' },
     { to: '/t/lessons', icon: '📚', label: '수업 자료' },
     { to: '/t/assignments', icon: '📝', label: '과제·수행평가' },
+    { to: '/t/records', icon: '📋', label: '태도·생기부' },
     { to: '/t#classes', icon: '📒', label: '참여 기록', match: pathname.startsWith('/t/classes') },
     ...(isAdmin ? [{ to: '/admin', icon: '🛡', label: '교사 관리', badge: pending }] : []),
   ]
