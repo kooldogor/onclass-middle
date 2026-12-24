@@ -6,7 +6,7 @@ import { SEMANTIC_WEB_LESSON } from '../src/lessons/builtin/semanticWeb.js'
 describe('수업 자료 파일', () => {
   it('형식이 아니면 알아들을 수 있는 오류', () => {
     expect(() => parseLessonFile('그냥 글')).toThrow('수업 자료 파일(.json)이 아니에요.')
-    expect(() => parseLessonFile('{"a":1}')).toThrow('OnClass 수업 자료 파일이 아니에요.')
+    expect(() => parseLessonFile('{"a":1}')).toThrow('쏙크라테스 수업 자료 파일이 아니에요.')
     expect(() => parseLessonFile(JSON.stringify({ format: 'classroom-live-lesson', slides: [] }))).toThrow('파일에 슬라이드가 없어요.')
   })
 

@@ -1,6 +1,6 @@
-# OnClass 중학 (온클)
+# 쏙크라테스 (SoCreates)
 
-중학교 수업 환경을 위해 [MLT(대학용 OnClass)](https://github.com/kooldogor/MLT) 구조를 기반으로 개편한 **실시간 쌍방향 수업 · 전자칠판 · 과제/수행평가 웹앱**입니다.
+중학교 수업 환경을 위한 **실시간 쌍방향 수업 · 전자칠판 · 과제/수행평가 · 태도/생기부 웹앱**입니다.
 
 - **배포 주소**: https://onclass-middle.web.app
 - **전자칠판 모드**: https://onclass-middle.web.app/board

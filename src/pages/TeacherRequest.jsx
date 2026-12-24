@@ -108,7 +108,7 @@ export default function TeacherRequest() {
               </label>
               <label className="block">
                 <span className="mb-1 block text-sm font-semibold text-slate-700">소속 학교 · 교과 (선택)</span>
-                <input className={inputCls} value={form.school} onChange={(e) => setForm({ ...form, school: e.target.value })} placeholder="예) 온클중학교 과학" />
+                <input className={inputCls} value={form.school} onChange={(e) => setForm({ ...form, school: e.target.value })} placeholder="예) 쏙크라테스중학교 과학" />
               </label>
             </div>
             <Button size="lg" className="mt-5 w-full" disabled={busy} onClick={submit}>

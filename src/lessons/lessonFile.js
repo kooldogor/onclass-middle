@@ -28,7 +28,7 @@ export function parseLessonFile(text) {
   } catch {
     throw new Error('수업 자료 파일(.json)이 아니에요.')
   }
-  if (data?.format !== LESSON_FILE_FORMAT) throw new Error('OnClass 수업 자료 파일이 아니에요.')
+  if (data?.format !== LESSON_FILE_FORMAT) throw new Error('쏙크라테스 수업 자료 파일이 아니에요.')
   const slides = Array.isArray(data.slides) ? data.slides.filter((s) => s && typeof s === 'object' && s.id) : []
   if (!slides.length) throw new Error('파일에 슬라이드가 없어요.')
   for (const s of slides) if (!Array.isArray(s.elements)) s.elements = []

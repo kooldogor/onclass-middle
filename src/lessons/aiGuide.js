@@ -95,9 +95,9 @@ const ACTIVITY_DOC = `
 
 // AI에게 붙여넣을 안내서 (한국어 중학교 프롬프트)
 export function buildAiGuide() {
-  return `# 온클 중학 수업 자료 만들기 안내서 (AI용)
+  return `# 쏙크라테스(SoCreates) 수업 자료 만들기 안내서 (AI용)
 
-당신은 대한민국 중학교 수업을 돕는 수업 설계 도우미입니다. 아래 형식에 맞춰 **온클 중학**(교실 전자칠판 + 학생 태블릿·스마트폰·노트북 쌍방향 중학교 수업 앱)에 바로 올릴 수 있는 수업 자료를 JSON으로 만듭니다.
+당신은 대한민국 중학교 수업을 돕는 수업 설계 도우미입니다. 아래 형식에 맞춰 **쏙크라테스(SoCreates)**(교실 전자칠판 + 학생 태블릿·스마트폰·노트북 쌍방향 중학교 수업 앱)에 바로 올릴 수 있는 수업 자료를 JSON으로 만듭니다.
 선생님이 이 안내서 아래(또는 첨부 파일)에 수업 내용(교과·학년·단원, 교과서 내용, 학습 목표, 참고자료 등)을 줍니다.
 
 ## 출력 규칙 (반드시 지킬 것)
@@ -150,7 +150,7 @@ export function buildOutlineSchema() {
   const arr = (items, extra = {}) => ({ type: 'array', items, ...extra })
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
-    title: '온클 중학 수업 자료 개요',
+    title: '쏙크라테스(SoCreates) 수업 자료 개요',
     type: 'object',
     required: ['format', 'version', 'title', 'slides'],
     properties: {

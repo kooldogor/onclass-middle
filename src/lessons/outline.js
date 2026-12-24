@@ -221,7 +221,7 @@ function build(s, warn) {
 
 // 개요 → { meta, slides, warnings } — 장마다 문제는 '3번째 장: …'으로 모아 한 번에 알려 준다
 export function outlineToSlides(outline) {
-  if (outline?.format !== OUTLINE_FORMAT) throw new Error('OnClass 개요 형식이 아니에요.')
+  if (outline?.format !== OUTLINE_FORMAT) throw new Error('쏙크라테스 개요 형식이 아니에요.')
   const src = Array.isArray(outline.slides) ? outline.slides : []
   if (!src.length) throw new Error('slides가 비어 있어요.')
   const warnings = []

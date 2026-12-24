@@ -3,7 +3,7 @@
     "providers": {
       "emailPassword": true,
       "googleSignIn": {
-        "oAuthBrandDisplayName": "OnClass 중학",
+        "oAuthBrandDisplayName": "쏙크라테스 (SoCreates)",
         "supportEmail": "kooldogor@gmail.com",
         "authorizedRedirectUris": [
           "https://onclass-middle.firebaseapp.com/__/auth/handler",

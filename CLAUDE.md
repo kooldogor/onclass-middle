@@ -1,4 +1,4 @@
-# 온클 중학 (OnClass Middle) — 중학교 실시간 수업 · 전자칠판 · 과제/수행평가 웹앱
+# 쏙크라테스 (SoCreates) — 중학교 실시간 수업 · 전자칠판 · 과제/수행평가 웹앱
 
 중학교 교실에서 **전자칠판 직접 필기**, 실시간 참여 활동, 수업 자료 제작, 과제·수행평가 채점 및 피드백, 수업 활동 기반 **태도 평가 및 생기부(NEIS 세특) 초안 작성**까지 하나로 지원하는 웹앱입니다.
 
@@ -15,7 +15,7 @@
 - **과제·수행평가 (`/t/assignments`, `/assignments`)**: `src/pages/teacher/Assignments.jsx`, `src/pages/student/Assignments.jsx`, `src/services/assignments.js`
 - **태도 평가·생기부 (`/t/records`)**: `src/pages/teacher/StudentRecords.jsx`, `src/lib/attitudeAndRecord.js` — 4영역 태도 평가(`상/중/하`), NEIS 바이트 계산(1,500B), 세특 초안 자동 생성, CSV 내보내기
 - **학생 간편 입장 (`/`, `/join`, `/s/demo-mid01`)**: 참여 코드(`MID01`) + 학년·반·번호(5자리) + 이름 간편 입장 및 `src/pages/student/DemoLesson.jsx`
-- **AI 수업 자료 안내서**: `src/lessons/aiGuide.js` — 온클 중학 45분 차시 맞춤형 AI 프롬프트 및 JSON Schema
+- **AI 수업 자료 안내서**: `src/lessons/aiGuide.js` — 쏙크라테스(SoCreates) 45분 차시 맞춤형 AI 프롬프트 및 JSON Schema
 
 ## Firestore
 - `users/{uid}.role`: `student` → `teacher_pending`(교사 권한 요청) → `teacher`(관리자 승인)
